@@ -1473,12 +1473,13 @@ class BaseToolReturnPart:
     def _unwrap_data(self) -> tuple[Any, list[MultiModalContent]]:
         """Split content and unwrap single-item data lists.
 
-        Returns the unwrapped data value (or None if empty) and the file parts.
+        Returns the unwrapped data value (or ``[]`` if the original content was an empty list,
+        ``None`` if content was a scalar empty) and the file parts.
         Single-item lists are unwrapped when content was scalar or when files were filtered out.
         """
         data, files, was_list = self._split_content()
         if not data:
-            return None, files
+            return ([] if was_list else None), files
         # Unwrap single-item data: either content was originally scalar (!was_list)
         # or extracting files reduced a multi-item list to one element.
         if len(data) == 1 and (not was_list or bool(files)):

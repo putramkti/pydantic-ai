@@ -2385,6 +2385,38 @@ def test_tool_return_part_model_response_str_and_user_content():
     )
 
 
+def test_tool_return_empty_list_preserved():
+    """An empty-list tool return must not collapse to an empty string (Closes #8294)."""
+    from pydantic_ai.messages import ToolReturnPart
+
+    part = ToolReturnPart(tool_name='search', content=[], tool_call_id='call_empty')
+
+    # model_response_str must serialize the empty list, not return ''
+    assert part.model_response_str() == '[]'
+
+    # model_response_object must wrap the empty list, not return {}
+    assert part.model_response_object() == {'return_value': []}
+
+    # content_items must yield nothing (no items to iterate)
+    assert part.content_items(mode='str') == []
+    assert part.content_items(mode='jsonable') == []
+
+    # Scalar None-like content still returns '' (not affected by the fix)
+    part_none = ToolReturnPart(tool_name='noop', content='', tool_call_id='call_none')
+    assert part_none.model_response_str() == ''
+
+
+def test_tool_return_empty_list_with_files():
+    """Empty data list with files must still work correctly."""
+    from pydantic_ai.messages import ToolReturnPart
+    img = ImageUrl(url='https://example.com/img.png')
+
+    part = ToolReturnPart(tool_name='search', content=[img], tool_call_id='call_mixed')
+    # With a file only, content_items should yield the file
+    items = part.content_items(mode='str')
+    assert len(items) == 1
+    assert isinstance(items[0], ImageUrl)
+
 def test_args_as_dict_valid_json():
     """args_as_dict should return parsed dict for valid JSON args."""
     part = ToolCallPart(tool_name='test_tool', args='{"key": "value"}')
